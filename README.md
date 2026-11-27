@@ -207,11 +207,7 @@ results/     Resumos JSON, dados CSV, console e evidências dos ensaios
 
 Consulte `docs/CONTRATO.md`, `docs/INTERNAL_API.md` e `docs/TESTES.md` para os formatos e a metodologia.
 
-## Conferência antes da entrega
 
-O roteiro pede a URL do código-fonte no relatório. O pacote contém todos os arquivos necessários, mas uma publicação em repositório precisa de uma conta e de uma URL efetiva. Use `docs/PUBLICACAO.md` para criar esse endereço e atualizar o campo do relatório. Não substitua o campo por uma URL que ainda não exista.
-
-O enunciado aceita trabalho individual ou em dupla. Os três autores foram mantidos conforme informado; a formação em trio precisa estar autorizada pela professora.
 
 ## Referências técnicas
 
