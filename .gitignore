@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+secrets.json
+runtime.json
+.runtime/
+data/
+tmp/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+node_modules/
+.DS_Store

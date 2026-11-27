@@ -1,0 +1,30 @@
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_group_empty_name_and_empty_members_are_rejected (test_models.ValidationTests.test_group_empty_name_and_empty_members_are_rejected) ... ok
+test_invalid_username_password_and_extra_identity_are_rejected (test_models.ValidationTests.test_invalid_username_password_and_extra_identity_are_rejected) ... ok
+test_message_blank_oversized_or_bad_identifier (test_models.ValidationTests.test_message_blank_oversized_or_bad_identifier) ... ok
+test_message_preserves_text_and_linebreaks (test_models.ValidationTests.test_message_preserves_text_and_linebreaks) ... ok
+test_registration_trims_display_name_without_changing_password (test_models.ValidationTests.test_registration_trims_display_name_without_changing_password) ... ok
+test_malformed_hash_is_rejected (test_security.PasswordTests.test_malformed_hash_is_rejected) ... ok
+test_password_round_trip_and_wrong_password (test_security.PasswordTests.test_password_round_trip_and_wrong_password) ... ok
+test_random_salt_and_no_plaintext_storage (test_security.PasswordTests.test_random_salt_and_no_plaintext_storage) ... ok
+test_expired_token_is_rejected (test_security.TokenTests.test_expired_token_is_rejected) ... ok
+test_valid_token_has_required_identity (test_security.TokenTests.test_valid_token_has_required_identity) ... ok
+test_wrong_audience_issuer_missing_claim_and_none_algorithm (test_security.TokenTests.test_wrong_audience_issuer_missing_claim_and_none_algorithm) ... ok
+test_wrong_secret_and_modified_payload_are_rejected (test_security.TokenTests.test_wrong_secret_and_modified_payload_are_rejected) ... ok
+test_internal_endpoint_requires_service_secret (test_store.InternalStoreHTTPTests.test_internal_endpoint_requires_service_secret) ... ok
+test_concurrent_retries_create_one_message_and_one_event (test_store.RepositoryTests.test_concurrent_retries_create_one_message_and_one_event) ... ok
+test_failure_in_event_insert_rolls_back_message (test_store.RepositoryTests.test_failure_in_event_insert_rolls_back_message) ... ok
+test_group_members_are_unique_and_unknown_member_rolls_back (test_store.RepositoryTests.test_group_members_are_unique_and_unknown_member_rolls_back) ... ok
+test_history_pagination_no_gaps_and_restart_persistence (test_store.RepositoryTests.test_history_pagination_no_gaps_and_restart_persistence) ... ok
+test_idempotency_key_cannot_change_content_or_conversation (test_store.RepositoryTests.test_idempotency_key_cannot_change_content_or_conversation) ... ok
+test_invalid_message_and_self_conversation_are_rejected (test_store.RepositoryTests.test_invalid_message_and_self_conversation_are_rejected) ... ok
+test_message_and_event_commit_together_with_member_recipients (test_store.RepositoryTests.test_message_and_event_commit_together_with_member_recipients) ... ok
+test_nonmember_cannot_read_or_send (test_store.RepositoryTests.test_nonmember_cannot_read_or_send) ... ok
+test_private_pair_is_idempotent_under_concurrency (test_store.RepositoryTests.test_private_pair_is_idempotent_under_concurrency) ... ok
+test_public_users_do_not_expose_hash_and_duplicate_username_fails (test_store.RepositoryTests.test_public_users_do_not_expose_hash_and_duplicate_username_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.394s
+
+OK

@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-11-27T18:36:43.777392+00:00",
+  "base_url": "http://127.0.0.1:8080",
+  "generator_environment": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "logical_cpus_host": 9,
+    "package_versions": {
+      "fastapi": "0.141.1",
+      "httpx": "0.28.1",
+      "websockets": "16.0",
+      "uvicorn": "0.52.1",
+      "pydantic": "2.13.4",
+      "PyJWT": "2.13.0"
+    },
+    "generator_host": "0dc56fa0ae3c",
+    "available_cpus_affinity": 9
+  },
+  "cases": [
+    {
+      "name": "cadastro_e_contrato_publico",
+      "status": "passed",
+      "seconds": 0.3101633710000442,
+      "details": {
+        "accounts_created": 4
+      }
+    },
+    {
+      "name": "login_senha_invalida_e_usuario_duplicado",
+      "status": "passed",
+      "seconds": 0.2882655219999606,
+      "details": {
+        "valid_login": true,
+        "invalid_password_and_unknown_user": 401,
+        "duplicate_username": 409
+      }
+    },
+    {
+      "name": "autenticacao_obrigatoria_busca_e_store_privado",
+      "status": "passed",
+      "seconds": 0.01755280899999434,
+      "details": {}
+    },
+    {
+      "name": "websocket_rejeita_token_adulterado",
+      "status": "passed",
+      "seconds": 0.012471158999915133,
+      "details": {}
+    },
+    {
+      "name": "websocket_exige_auth_no_primeiro_frame",
+      "status": "passed",
+      "seconds": 0.0032670699999926,
+      "details": {}
+    },
+    {
+      "name": "token_expirado_e_encerramento_da_sessao_ativa",
+      "status": "passed",
+      "seconds": 1.5589340049999691,
+      "details": {
+        "expired_http": 401,
+        "expired_websocket": "rejected",
+        "live_session_closed_seconds": 1.5448841080000193
+      }
+    },
+    {
+      "name": "conversa_privada_unica_em_criacao_concorrente",
+      "status": "passed",
+      "seconds": 0.04187257400008093,
+      "details": {
+        "concurrent_requests": 10,
+        "distinct_private_conversations": 1
+      }
+    },
+    {
+      "name": "grupo_participantes_persistidos_e_validacao",
+      "status": "passed",
+      "seconds": 0.01873894699997436,
+      "details": {
+        "members": 3,
+        "invalid_group_rejected": true
+      }
+    },
+    {
+      "name": "websockets_distribuidos_entre_replicas",
+      "status": "passed",
+      "seconds": 0.020187969999938105,
+      "details": {
+        "ready_sockets": 4,
+        "distribution": {
+          "chat-2": 2,
+          "chat-1": 2
+        }
+      }
+    },
+    {
+      "name": "mensagem_privada_entre_replicas_com_privacidade",
+      "status": "passed",
+      "seconds": 0.16720912599998883,
+      "details": {
+        "recipient_count_including_sender": 2,
+        "same_persistent_id": 1
+      }
+    },
+    {
+      "name": "grupo_fanout_entre_replicas_e_historico",
+      "status": "passed",
+      "seconds": 0.21526061400004437,
+      "details": {
+        "recipient_count_including_sender": 3,
+        "nonmembers_received": 0
+      }
+    },
+    {
+      "name": "nao_membro_nao_le_nem_envia_por_rest_ou_ws",
+      "status": "passed",
+      "seconds": 0.02470965999998498,
+      "details": {
+        "error_code": 403
+      }
+    },
+    {
+      "name": "conteudo_invalido_e_remetente_forjado_rejeitados",
+      "status": "passed",
+      "seconds": 0.021885852999957933,
+      "details": {
+        "error_code": 422
+      }
+    },
+    {
+      "name": "reenvio_idempotente_e_conflito_de_payload",
+      "status": "passed",
+      "seconds": 0.022467422999966402,
+      "details": {
+        "same_id_after_rest_then_ws": 3,
+        "persisted_copies": 1
+      }
+    },
+    {
+      "name": "reconexao_recupera_mais_de_100_mensagens_sem_lacunas",
+      "status": "passed",
+      "seconds": 0.7630964769999764,
+      "details": {
+        "messages_while_offline": 107,
+        "recovered_unique": 107,
+        "page_size": 17
+      }
+    },
+    {
+      "name": "falha_abrupta_chat_reconexao_historico_e_reenvio",
+      "status": "passed",
+      "seconds": 0.11349785699997028,
+      "details": {
+        "stopped_process": {
+          "name": "chat-2",
+          "pid": 43,
+          "signal": "SIGKILL",
+          "module": "backend.chat"
+        },
+        "affected_connections": 2,
+        "surviving_group_connections": 1,
+        "reconnect_attempts": 2,
+        "all_reconnected_seconds": 0.0650166469999931,
+        "committed_during_failure_id": 111,
+        "same_id_after_retry": true,
+        "all_group_members_receive_after_reconnect": true
+      }
+    },
+    {
+      "name": "falha_auth_login_continua_na_replica_sobrevivente",
+      "status": "passed",
+      "seconds": 0.9215370719999783,
+      "details": {
+        "stopped_process": {
+          "name": "auth-1",
+          "pid": 38,
+          "signal": "SIGKILL",
+          "module": "backend.auth"
+        },
+        "successful_logins": 12,
+        "instance_distribution": {
+          "auth-2": 12
+        },
+        "transient_requests_retried": 1,
+        "duration_seconds": 0.9214362010000059
+      }
+    },
+    {
+      "name": "store_indisponivel_nao_produz_ack_falso",
+      "status": "passed",
+      "seconds": 0.01590806500007602,
+      "details": {
+        "stopped_process": {
+          "name": "store",
+          "pid": 35,
+          "signal": "SIGKILL",
+          "module": "backend.store"
+        },
+        "rest_status": 503,
+        "false_ack": false,
+        "limitation_demonstrated": "Store único impede novos envios durante sua indisponibilidade"
+      }
+    }
+  ],
+  "success": true,
+  "parameters": {
+    "expected_chat_replicas": 2,
+    "failover": true,
+    "store_outage": true
+  },
+  "counts": {
+    "passed": 18
+  },
+  "finished_at": "2026-11-27T18:36:48.348818+00:00",
+  "total_seconds": 4.571437180999965
+}

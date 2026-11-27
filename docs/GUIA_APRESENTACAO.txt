@@ -1,0 +1,213 @@
+Guia de apresentação e defesa
+
+Nexo Chat · Sistemas Distribuídos · CEFET-MG
+Gabriel Araujo Barbosa · Luisa Reis Ribeiro · Maria Vitória Rodrigues Peixoto
+
+1. Organização de uma apresentação de aproximadamente 14 minutos
+
+A divisão abaixo é uma sugestão de fala. Ela não afirma quem implementou cada parte. Todos devem conseguir explicar o caminho completo de uma mensagem e as limitações do experimento.
+
+Slides | Assunto | Fala sugerida | Tempo
+
+1–3 | Objetivo, requisitos e arquitetura | Gabriel | 1 min 45 s
+
+4–7 | Dados, transação, entrega e recuperação | Luisa | 3 min 30 s
+
+8 | Autenticação e autorização | Gabriel | 1 min
+
+9–12 | Metodologia, resultados e falhas | Maria Vitória | 4 min
+
+13 | Limitações e alcance | Gabriel | 1 min
+
+14 | Demonstração com apoio do grupo | Gabriel + apoio | 2 min
+
+15 | Conclusões | Maria Vitória | 45 s
+
+Abertura sugerida
+
+“Nosso trabalho é o Nexo Chat, um sistema de mensagens privadas e em grupos. A aplicação separa autenticação e chat, usa réplicas atrás de um balanceador e registra as mensagens antes de confirmar o envio. Vamos mostrar como a entrega acontece entre réplicas e quais resultados obtivemos com 100 usuários e 20 grupos.”
+
+Três ideias que precisam ficar claras
+
+Primeiro, réplica é uma instância do mesmo serviço, em outro processo. Segundo, os sockets ficam em memória local, mas o estado confirmado fica no Store. Terceiro, o ACK confirma persistência; entrega e leitura são conceitos diferentes.
+
+Números para memorizar sem exagerar
+
+23 testes unitários, 18 de integração, 6 de estado do cliente e 11 verificações do cliente com rede real. Seis rodadas de carga, cada uma com 100 usuários, 20 grupos, 1.000 mensagens e 5.000 entregas. Duas réplicas distribuíram 50/50 conexões. A mediana da vazão passou de 342,0 para 422,8 mensagens/s, ganho observado de 23,6% neste ambiente.
+
+Não tratar o ganho como uma lei geral: houve variação, sobreposição dos resultados e apenas um host. Não confundir teste Node com aprovação visual de navegador.
+
+2. Demonstração em sala
+
+Antes de começar
+
+Instale as dependências com antecedência, teste o navegador e confirme o acesso ao projeto. Inicie a aplicação, abra a janela normal e uma janela anônima. Para demonstrar grupo com três pessoas, use outro navegador ou uma segunda sessão isolada. Não dependa de baixar bibliotecas durante a apresentação.
+
+python scripts/run_local.py --no-browser
+# Abrir http://127.0.0.1:8080
+
+No Windows, execute os comandos com .\.venv\Scripts\python.exe, conforme o README. Use contas de demonstração próprias, por exemplo gabriel_demo, luisa_demo e maria_demo. Escolha uma senha apenas para o teste.
+
+Etapa | Ação visível | O que explicar
+
+1 | Cadastrar ou entrar nas sessões | Auth verifica senha e emite token. A aba mantém a sessão isolada.
+
+2 | Criar privado e enviar nos dois sentidos | Mostrar o remetente, horário e estado do envio. Abrir a identificação das réplicas.
+
+3 | Criar grupo com três participantes | Enviar de uma conta e observar todas as sessões do grupo.
+
+4 | Recarregar uma sessão | O histórico volta do banco, mesmo com outra conexão WebSocket.
+
+5 | Mostrar /api/status em outra aba | Explicar distribuição por abertura de conexão, não rotação de cada mensagem.
+
+6 | Encerrar uma réplica Chat de demonstração | Aguardar reconexão e enviar novamente. O Store e a réplica sobrevivente precisam continuar ativos.
+
+Como demonstrar falha com segurança
+
+O iniciador imprime o nome e o PID de cada processo. Use apenas o PID da réplica Chat dessa execução. No Windows, encerre esse PID no Gerenciador de Tarefas; em Linux/macOS, use kill -9 PID_DO_CHAT. Não encerre o Gateway nem o Store nessa primeira demonstração, porque eles são componentes únicos.
+
+Se preferir uma demonstração automatizada, em um ambiente de teste separado execute o comando abaixo. Ele cria suas próprias contas de teste, encerra uma réplica Chat e uma Auth e registra o resultado. Reinicie o iniciador depois.
+
+python scripts/integration_test.py \
+  --runtime-file data/runtime.json \
+  --jwt-secret-file data/secrets.json \
+  --failover --output-dir results/demo
+
+O teste automatizado de interrupção requer Linux: ele verifica /proc antes de usar SIGKILL. Em Windows/macOS, usem o procedimento manual com os PIDs exibidos. As barras no comando indicam continuação em shells POSIX.
+
+3. Como explicar o código
+
+Arquivo | Ponto principal para mostrar
+
+backend/auth.py | Cadastro, senha fora do event loop, login e emissão do token.
+
+backend/security.py | Salt, PBKDF2, claims do JWT e validação de assinatura/prazo.
+
+backend/store.py | Tabelas, BEGIN IMMEDIATE, validação de membro, chave idempotente, mensagem e evento no mesmo COMMIT.
+
+backend/chat.py | Sessões WebSocket, cursor por réplica, filas por cliente e envio de ACK.
+
+backend/gateway.py | Pools, round robin, sondagens e dois sentidos do proxy WebSocket.
+
+frontend/app.js | Primeiro frame auth, ready, recuperação paginada, UUID estável, deduplicação e proteção de sessão.
+
+scripts/load_test.py | Barreira de 100 sockets, relógio monotônico, conjunto de entregas e CSVs.
+
+scripts/integration_test.py | Casos de privacidade, idempotência, reconexão e interrupção de processos.
+
+Caminho de uma mensagem
+
+O usuário digita e o cliente cria um UUID. O WebSocket já está autenticado e ligado a uma réplica Chat. Essa réplica valida o texto e envia a operação ao Store. O Store verifica a participação e insere mensagem e evento em uma transação. Depois do COMMIT, o Chat devolve o ACK. Cada réplica lê o evento e o coloca nas filas de seus sockets que pertencem aos destinatários.
+
+Quando alguém está desconectado
+
+A ausência do socket não impede a persistência. Quando a pessoa volta, abre outra conexão pelo Gateway, autentica, espera ready e consulta o histórico posterior ao cursor confirmado via REST. A interface combina histórico e eventos por ID. Isso cobre o intervalo offline sem supor que o broker ou o processo anterior ainda estejam disponíveis.
+
+Quando o ACK desaparece
+
+O cliente não sabe se a mensagem chegou ao banco. Ele reenvia com o mesmo UUID. Se a primeira escrita já foi confirmada, o Store devolve o mesmo registro. Se ainda não existia, a nova tentativa cria o registro. A restrição no banco evita uma segunda linha mesmo quando chegam tentativas concorrentes.
+
+Onde estão as evidências
+
+results/chat1_r1 a chat2_r3 contêm resumos e amostras CSV. results/integration/summary.json detalha os 18 casos. results/frontend_state.json e results/frontend_network/summary.json descrevem os testes do cliente. O relatório usa os valores dessas execuções; não foram preenchidos números de exemplo.
+
+4. Perguntas sobre arquitetura e garantias
+
+1. Por que isso é um sistema distribuído se rodou em um computador?
+
+Porque os componentes executam em processos separados e se comunicam por protocolos de rede. Eles não compartilham listas de sockets nem abrem o mesmo arquivo do banco. As URLs permitem separar os hosts. O experimento, porém, usa um host só e não mede latência real entre máquinas nem falha física do host.
+
+2. Por que SQLite em vez de PostgreSQL e Redis?
+
+O protótipo prioriza execução simples e mecanismos visíveis. O Store mantém o SQLite local e oferece uma API. O log de eventos na mesma transação evita depender de um broker adicional. O custo é um escritor único e um serviço de persistência central. PostgreSQL replicado e um broker distribuído são evoluções adequadas quando a carga e a disponibilidade exigirem.
+
+3. Por que cada Chat precisa ler todos os eventos?
+
+Porque os destinatários da mesma conversa podem estar em réplicas diferentes. Uma fila que entregasse cada evento a somente um Chat deixaria de alcançar os usuários conectados aos demais. Cada réplica tem seu cursor, lê o evento e filtra os destinatários pelas conexões que mantém localmente.
+
+4. As réplicas têm cópias do banco?
+
+Não. A replicação implementada é da aplicação. O estado durável fica no Store e é consultado pelas réplicas. O log mantém a entrega coerente entre elas, mas o banco e o Gateway não têm redundância. Não devemos chamar isso de replicação do banco nem de alta disponibilidade integral.
+
+5. O sistema entrega exatamente uma vez?
+
+A rede pode repetir ou interromper mensagens. A implementação garante uma linha por remetente e UUID, quando o payload é o mesmo, e deduplica a apresentação por ID. Essa é persistência idempotente com recuperação, e não uma promessa universal de entrega exatamente uma vez.
+
+6. Qual ordem vale quando dois usuários enviam juntos?
+
+O Store atribui IDs crescentes dentro da sequência de escritas. A interface usa esses IDs para ordenar as mensagens da conversa. Não usamos o horário do computador do usuário como ordem. Isso oferece uma ordem central de persistência; não implementa relógios vetoriais ou consenso distribuído.
+
+7. Uma mensagem confirmada pode sumir se um Chat cair?
+
+A queda de Chat não apaga o banco. O ACK só sai depois do COMMIT, portanto o histórico pode recuperar a mensagem. Se o Store ou seu disco forem perdidos, a garantia é diferente, pois não existe réplica durável em outro host. Backup e replicação do armazenamento seriam necessários para cobrir essa falha.
+
+5. Perguntas sobre testes e limitações
+
+8. Como provaram 100 usuários simultâneos?
+
+O gerador dispara 100 logins e registra o pico de requisições pendentes. Depois abre 100 WebSockets autenticados e só libera a barreira de envio quando todos estão abertos. Isso é mais forte que criar 100 tarefas que nunca ficam conectadas ao mesmo tempo.
+
+9. Por que 1.000 mensagens geram 5.000 entregas?
+
+São 20 grupos com cinco usuários. Cada usuário envia dez mensagens, totalizando 1.000. Cada mensagem é transmitida aos cinco membros, incluindo o próprio remetente. Logo, 1.000 × 5 = 5.000 entregas de evento. Os ACKs são uma contagem separada.
+
+10. O ganho de 23,6% prova escalabilidade horizontal?
+
+É um ganho observado na mediana de três execuções por configuração. O teste comprova que novas réplicas atendem conexões e que o balanceamento funciona, com 50/50. A inferência de desempenho é limitada pela variação, pelo Store único e pelo host compartilhado. Não prova crescimento linear nem capacidade máxima em produção.
+
+11. O p95 significa que todas as mensagens chegam nesse tempo?
+
+Não. O p95 marca a posição abaixo da qual ficam aproximadamente 95% das amostras de uma rodada. As demais podem demorar mais. Algumas entregas passaram de dois segundos. A mediana dos três p95 também não é o p95 de todas as amostras agrupadas.
+
+12. O failover de 65 ms vale para o navegador?
+
+Não. Esse tempo foi observado pelo gerador de integração com poucas conexões e tentativa imediata. O navegador espera com backoff e jitter. Os 100 usuários foram usados no ensaio de carga sem injeção de falha. Precisaríamos testar falha durante a carga para medir o comportamento desses 100 clientes.
+
+13. As mensagens têm criptografia de ponta a ponta?
+
+Não. O projeto usa hash para senha e assinatura de token, que são funções diferentes de cifrar o conteúdo da conversa. O ambiente local usa HTTP/WS. Em publicação externa, HTTPS/WSS protegeria o transporte, mas o servidor ainda teria acesso ao conteúdo. Criptografia de ponta a ponta exigiria outro projeto de chaves e protocolo.
+
+14. O que acontece quando o Store para?
+
+As escritas falham com indisponibilidade e não recebem confirmação falsa. Esse caso foi testado. Prioriza-se manter a integridade do estado confirmado em vez de aceitar escritas que não podem ser persistidas. O projeto não implementa consenso nem uma estratégia de disponibilidade para uma partição de rede prolongada.
+
+15. O que não foi validado nesta entrega?
+
+Renderização em navegador real, Windows e Docker não foram executados no ambiente usado. O código JavaScript foi testado em estado e em integração com serviços reais, mas com DOM mínimo. Também não houve vários hosts, falha física de disco, ensaio prolongado ou saturação progressiva. Essas condições devem ser nomeadas quando a professora perguntar o alcance dos resultados.
+
+6. Conferência final e ensaio
+
+Entrega acadêmica
+
+Confiram a autorização do trio. Publiquem o código em uma URL real acessível à professora, preencham CodigoURL no relatório e recompilem a versão editável. O PDF principal entregue tem nove páginas, incluindo identificação e referências. Se vocês alterarem o texto, confiram novamente o limite de dez páginas.
+
+Máquina da apresentação
+
+Façam uma execução completa no computador que será levado à sala. Verifiquem a versão do Python, instalem dependências, criem as contas e testem o navegador em largura desktop e móvel. Rodem scripts/browser_test.py se tiverem Playwright/Chromium instalados, ou façam manualmente todos os passos da demonstração. Não confundam um script preparado com um teste executado.
+
+Reprodução das evidências principais
+
+python -m unittest discover -s tests -v
+python scripts/run_evaluation.py --output-dir results/ensaio
+python scripts/summarize_results.py --results results/ensaio
+
+O avaliador completo requer Linux, pois verifica /proc antes de usar SIGKILL. Ele inicia serviços e cria um banco por rodada; mantenham as portas livres. Nos comandos, usem o Python do ambiente virtual. Para Windows/macOS, vejam --skip-integration no README. Guardem novas medições separadamente.
+
+Testes adicionais do cliente
+
+node scripts/test_frontend_state.mjs
+# Com o sistema iniciado em outro terminal:
+node scripts/test_frontend_network.mjs --base-url http://127.0.0.1:8080
+python scripts/browser_test.py --start-local
+
+Node 24 e Playwright são dependências opcionais de testes, não da aplicação principal. O ensaio Node usa rede real e DOM mínimo. O ensaio Playwright depende de um navegador instalado. Consultem frontend/README.md para os parâmetros.
+
+Arquivos para abrir durante perguntas
+
+Deixem o relatório na página de resultados, a apresentação, README.md, backend/store.py e results/integration/summary.json acessíveis. Não exponham .env, secrets.json nem tokens na projeção. Os valores de senha dos geradores são apenas contas sintéticas de teste.
+
+Fechamento sugerido
+
+“A implementação mostrou que os usuários conseguem conversar mesmo quando estão em réplicas diferentes, com mensagens persistidas antes da confirmação. A carga exigida foi atendida e o balanceamento ficou equilibrado. Também identificamos o limite da solução: o Store e o Gateway ainda são únicos. A próxima etapa seria redundar esses componentes e repetir os experimentos em máquinas independentes.”
+
+Fontes deste guia: código entregue; relatório, seções 2 a 9; resultados de carga e integração em results/. As notas individuais dos 15 slides também estão incluídas na apresentação e no pacote.

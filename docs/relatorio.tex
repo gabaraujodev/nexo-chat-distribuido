@@ -1,0 +1,244 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm,bottom=1.9cm]{geometry}
+\usepackage{graphicx,tabularx,array,booktabs,xcolor,fancyhdr,parskip}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\definecolor{nexo}{HTML}{123C62}
+\definecolor{teal}{HTML}{007D83}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\small Nexo Chat | Sistemas Distribuídos | CEFET-MG}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.3pt}
+% Substitua pelo endereço REAL do repositório, acessível à professora.
+\newcommand{\CodigoURL}{PUBLICAÇÃO PENDENTE}
+\begin{document}
+\small CEFET-MG · ENGENHARIA DE COMPUTAÇÃO\par\medskip
+{\LARGE\bfseries\color{nexo} Nexo Chat\\Sistema de Chat Distribuído}\par\bigskip
+\normalsize Gabriel Araujo Barbosa\\Luisa Reis Ribeiro\\Maria Vitória Rodrigues Peixoto\par\medskip
+Trabalho Final · Sistemas Distribuídos\\Professora Michelle Hanne · 2026\par\medskip
+\medskip
+{\large\bfseries\color{teal} Resumo}\par\smallskip
+Desenvolvemos o Nexo Chat, uma aplicação de comunicação privada e em grupos para estudar microsserviços, comunicação assíncrona, persistência e replicação de aplicação. A solução utiliza Python/FastAPI, um cliente HTML/CSS/JavaScript, WebSockets e SQLite encapsulado por um serviço HTTP. Duas réplicas do serviço de autenticação e duas do serviço de chat atendem por um gateway com round robin. Um log durável sincroniza a entrega entre réplicas. A avaliação executou 23 testes unitários, 18 cenários de integração e seis ensaios com 100 usuários, 20 grupos, 1.000 mensagens e 5.000 entregas por ensaio. Todas as mensagens desses ensaios foram confirmadas e recuperadas no histórico. A mediana da vazão aumentou de 342,0 para 422,8 mensagens/s ao passar de uma para duas réplicas Chat. O resultado é exploratório, pois os processos compartilham um host e a persistência continua centralizada.
+
+\medskip
+{\large\bfseries\color{teal} 1. Objetivo e escopo}\par\smallskip
+O roteiro [1] solicita autenticação separada da lógica de chat, mensagens privadas e 1:N em grupos, histórico, interface responsiva, réplicas, balanceamento e estudos de caso. Nossa implementação prioriza tornar esses mecanismos observáveis e reproduzíveis. A tolerância a falhas é demonstrada para réplicas Auth e Chat; Store e Gateway permanecem componentes únicos.
+
+A realização em trio depende de autorização da professora, pois o roteiro disponibilizado prevê trabalho individual ou em dupla.
+
+\medskip
+{\large\bfseries\color{teal} Acesso ao código-fonte}\par\smallskip
+O código completo, scripts e dados dos testes acompanham Nexo\_Chat\_Codigo.zip. URL do repositório: \CodigoURL. Antes da submissão, o grupo deve publicar o código em um endereço efetivo acessível à professora e atualizar o campo CodigoURL da versão para Overleaf.
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 2. Arquitetura e decisões de projeto}\par\medskip
+Separamos as responsabilidades em processos independentes. Auth trata credenciais e identidade. Chat trata conversas, histórico e WebSockets. O Store concentra as transações e o Gateway apresenta uma entrada para o navegador. As réplicas compartilham configuração e estado persistido por API, sem compartilhar memória de sessões.
+
+\begin{center}
+\includegraphics[width=.94\linewidth,height=3.4027777777777777in,keepaspectratio]{figures/arquitetura.pdf}\par
+\footnotesize Figura 1. Topologia padrão: seis processos de aplicação. As quatro réplicas Auth/Chat se comunicam com o Store por HTTP. O arquivo do banco permanece no host do Store.
+\end{center}
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.27\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.73\linewidth-8pt\relax}@{}}\toprule
+\textbf{Decisão} & \textbf{Justificativa e efeito} \\ \midrule
+Python/FastAPI & Facilita contratos de API, validação e programação assíncrona. O suporte a WebSockets é documentado em [2]. \\
+Cliente sem build & HTML, CSS e JavaScript puros reduzem a preparação da demonstração e permitem examinar todo o fluxo. \\
+Store HTTP + SQLite & Mantém as operações do banco locais e permite que clientes remotos usem uma API. Essa alternativa é descrita em [4]. \\
+Duas réplicas por serviço & Permitem distribuir requisições/conexões e manter atendimento quando uma réplica de cada serviço falha. \\
+Log transacional & Garante que mensagem e evento existam juntos. Cada Chat lê todos os eventos com cursor próprio. \\
+\bottomrule\end{tabular}\end{center}
+Usamos polling interno de 50 ms quando não há backlog. O navegador continua recebendo push pelo WebSocket. A escolha dispensa um broker adicional no protótipo, ao custo de consultas periódicas e atraso de propagação. Uma lista de sockets em memória de um único processo seria insuficiente para distribuir mensagens entre réplicas [2].
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 3. Modelo de dados e consistência}\par\medskip
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.22\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.78\linewidth-8pt\relax}@{}}\toprule
+\textbf{Tabela} & \textbf{Conteúdo e principais restrições} \\ \midrule
+users & UUID, username único, display\_name, hash de senha e data UTC. Respostas públicas não incluem o hash. \\
+conversations & UUID, tipo direct/group, nome, criador e data. direct\_key é único e contém o par ordenado dos participantes. \\
+memberships & Relação usuário-conversa. Chave primária composta impede repetir um participante. \\
+messages & ID inteiro crescente, conversa, remetente, texto, UUID do cliente e data. UNIQUE(sender\_id, client\_message\_id). \\
+events & ID crescente, tipo, payload JSON, destinatários autorizados e data. Mensagem e evento compartilham a transação. \\
+\bottomrule\end{tabular}\end{center}
+\medskip
+{\large\bfseries\color{teal} 3.1 Transação de envio}\par\smallskip
+O Chat extrai o remetente do JWT e valida o conteúdo. O Store inicia BEGIN IMMEDIATE, confirma que o usuário pertence à conversa e verifica a chave idempotente. Se a operação for nova, insere a mensagem e o evento, finalizando com COMMIT. A resposta percorre Store, Chat e Gateway até o cliente. O ACK só é produzido após a confirmação do Store.
+
+\begin{quote}\small\ttfamily
+BEGIN IMMEDIATE\par   verificar membro e chave (remetente, UUID)\par   inserir mensagem\par   inserir evento com destinatários\par COMMIT\par responder ao Chat; então emitir ACK
+\end{quote}
+\medskip
+{\large\bfseries\color{teal} 3.2 Idempotência e ordenação}\par\smallskip
+Se o cliente repetir a mesma chave, conversa e conteúdo, recebe o registro original com duplicate=true. Se reaproveitar a chave para outro conteúdo ou conversa, recebe 409. Assim, uma resposta perdida após o COMMIT não cria outra mensagem quando o cliente repete a operação. A chave é verificada no banco, inclusive com chamadas concorrentes.
+
+A interface ordena pelo ID persistente, atribuído sob escrita serializada no Store. O horário UTC serve para apresentação e não resolve concorrência. O sistema não promete entrega exatamente uma vez na rede: o cliente pode observar o evento e o ACK da mesma mensagem e os mescla pelo ID. O ACK significa persistência, não leitura por todos os destinatários.
+
+\medskip
+{\large\bfseries\color{teal} 3.3 Configuração do banco}\par\smallskip
+Habilitamos foreign\_keys, WAL, busy\_timeout de 15 s e synchronous=FULL. O WAL permite leitura concorrente com escrita, mas continua havendo um escritor por vez [3]. Conexões e transações são curtas, sem manter leitura aberta durante a espera de polling. O teste injeta falha ao inserir o evento e verifica que a mensagem também é revertida.
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 4. APIs, protocolo e recuperação}\par\medskip
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.45\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.55\linewidth-8pt\relax}@{}}\toprule
+\textbf{Interface} & \textbf{Operação} \\ \midrule
+POST /api/auth/register e /login & Cadastro e autenticação. Retornam usuário público e access\_token. \\
+GET /api/auth/me e /users & Consulta da identidade e busca de usuários autenticada. \\
+GET /api/chat/conversations & Lista apenas conversas das quais o usuário participa. \\
+POST .../conversations/direct ou /group & Cria o privado único do par ou grupo com nome e membros. \\
+GET .../\{id\}/messages & Histórico: after recupera novidades; before recupera mensagens antigas. \\
+POST .../\{id\}/messages e WS /ws & Envio com UUID do cliente. O WebSocket também entrega os eventos em tempo real. \\
+\bottomrule\end{tabular}\end{center}
+\medskip
+{\large\bfseries\color{teal} 4.1 Sessão WebSocket}\par\smallskip
+Após abrir /ws, o cliente envia \{type: auth, token: JWT\} em até cinco segundos. O Chat valida o token, registra a conexão local e responde ready com instance\_id. O cliente então consulta as conversas e o histórico. Para enviar, transmite type=send, conversation\_id, content e client\_message\_id. Recebe ack após persistência; os membros conectados recebem type=message. Eventos de criação de conversa atualizam a lista.
+
+\medskip
+{\large\bfseries\color{teal} 4.2 Recuperação sem lacunas}\par\smallskip
+Na reconexão, o cliente aguarda o novo ready e busca páginas após o último cursor confirmado por uma consulta REST. Eventos ao vivo não avançam esse cursor, pois poderiam fazer uma mensagem mais recente esconder um intervalo anterior. Se havia uma consulta antiga pendente, a recuperação aguarda sua conclusão e executa uma consulta nova. O cliente mescla os dados recebidos por ID.
+
+Mensagens sem confirmação conservam o UUID original. Há até quatro tentativas automáticas e depois uma opção manual. Rascunhos e pendências ficam em memória durante a reconexão; fechar ou recarregar a aba pode eliminá-los. O histórico já confirmado permanece no banco.
+
+\medskip
+{\large\bfseries\color{teal} 4.3 Falhas e clientes lentos}\par\smallskip
+O Gateway verifica saúde a cada segundo e evita réplicas indisponíveis. Na abertura, tenta outro backend se a conexão falhar. Não repete automaticamente um POST com resultado ambíguo. Cada socket tem fila limitada a 512 frames e tempo limite de envio; clientes lentos são desconectados para recuperar o histórico sem bloquear o restante da réplica.
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 5. Segurança, interface e execução}\par\medskip
+\medskip
+{\large\bfseries\color{teal} 5.1 Autenticação e autorização}\par\smallskip
+As senhas usam PBKDF2-HMAC-SHA256, 600.000 iterações e salt aleatório de 16 bytes. O hash ocorre fora do event loop, com até oito tarefas simultâneas por réplica. A comparação é constante, e o login inexistente também calcula um hash fictício. A biblioteca hashlib oferece o mecanismo de derivação utilizado [5].
+
+JWTs HS256 exigem sub, exp, iat, nbf, iss, aud e jti. O prazo padrão é de uma hora e vale também para sockets abertos. O token fica no sessionStorage e não aparece na URL do WebSocket. Apenas serviços internos acessam o Store com X-Internal-Token. O servidor confere participação no envio e no histórico; o remetente não pode ser imposto pelo cliente.
+
+O cliente insere nomes e mensagens como texto, sem innerHTML. O Gateway aplica limite de corpo e cabeçalhos de segurança. As réplicas internas usam loopback no iniciador local ou rede interna no Compose. Não implementamos revogação distribuída, recuperação de senha nem proteção completa contra força bruta. Publicação externa exigiria HTTPS/WSS e controles adicionais.
+
+\medskip
+{\large\bfseries\color{teal} 5.2 Interface entregue}\par\smallskip
+A interface tem cadastro/login, busca de usuários, lista de conversas, mensagens com remetente e horário, criação de grupos, lista de participantes, histórico anterior, estado da conexão e identificação da réplica. No celular, a navegação alterna entre lista e conversa. Textos longos são quebrados e as ações possuem rótulos acessíveis. Seis testes determinísticos do JavaScript verificaram proteção de sessão, deduplicação e recuperação de 150 mensagens em duas páginas.
+
+A integração do app.js real com HTTP/WebSocket reais passou em 11 verificações, executadas em Node com DOM mínimo. Foram validados cadastro, login, privado, grupo e recuperação de 105 mensagens. Essa verificação não avalia aparência. O ensaio visual scripts/browser\_test.py permanece pendente: Chromium estava indisponível e seu download foi bloqueado.
+
+\medskip
+{\large\bfseries\color{teal} 5.3 Inicialização reproduzível}\par\smallskip
+\begin{quote}\small\ttfamily
+python -m pip install -r requirements.txt\par python scripts/run\_local.py --no-browser\par \# Abrir http://127.0.0.1:8080
+\end{quote}
+O iniciador cria segredos aleatórios, prepara o banco e abre os seis processos. Ctrl+C encerra os serviços preservando o histórico. O README inclui ambiente virtual no Windows/Linux, portas, comandos de teste e configuração. Há Dockerfile e Compose, revisados estaticamente; contêineres e Windows não foram executados neste ambiente. A validação real utilizou Python/Linux.
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 6. Metodologia de avaliação}\par\medskip
+\medskip
+{\large\bfseries\color{teal} 6.1 Ambiente e controle experimental}\par\smallskip
+Os ensaios foram realizados em 27/11/2026, em Linux x86-64, Python 3.12.14 e SQLite 3.53.1. O processo observou nove CPUs lógicas disponíveis. FastAPI 0.141.1, Uvicorn 0.52.1, HTTPX 0.28.1 e websockets 16.0 foram as versões registradas. Gerador, Gateway, Store e réplicas compartilharam o mesmo host. A quantidade de núcleos observada não substitui uma caracterização de hardware dedicado.
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.24\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.76\linewidth-8pt\relax}@{}}\toprule
+\textbf{Ensaio} & \textbf{Procedimento e critério de aprovação} \\ \midrule
+Unitários & 23 casos de validação, senha, JWT, autorização, transações, concorrência, paginação e reabertura do banco. \\
+Integração & 18 casos com processos e conexões HTTP/WS reais: fluxos privados/grupos, tokens, acesso indevido, idempotência e falhas. \\
+Estado do cliente & 6 casos executam o JavaScript real em VM Node com DOM mínimo e respostas controladas. Não avaliam aparência. \\
+Cliente e rede & 11 verificações executam os manipuladores do app.js contra HTTP/WS reais. DOM mínimo; renderização visual não é avaliada. \\
+Carga & 100 logins concorrentes, barreira com 100 sockets autenticados, 20 grupos de 5 e 10 mensagens por usuário. \\
+Comparação & Três rodadas alternadas com 1 e 2 Chat. Duas Auth em ambos; banco novo por rodada e mesmo padrão de carga. \\
+\bottomrule\end{tabular}\end{center}
+\medskip
+{\large\bfseries\color{teal} 6.2 Carga e medidas}\par\smallskip
+Cada cliente mantém no máximo um envio pendente e espera 20 ms depois de cada ACK. Cadastro, login e abertura de sockets ficam fora do tempo usado para calcular a vazão de mensagens. A barreira só libera os envios quando os 100 sockets estão autenticados e abertos. Cada grupo produz 50 mensagens; incluindo o próprio remetente no broadcast, são 5.000 entregas esperadas por rodada.
+
+A vazão é N\_ACK dividido pelo intervalo entre o primeiro envio e o último ACK. A latência de ACK vai do envio à confirmação; a de entrega vai do envio à recepção por um membro. Todos os intervalos usam perf\_counter() no mesmo gerador. Percentis usam interpolação linear. Não calculamos latência subtraindo horários de máquinas distintas.
+
+\medskip
+{\large\bfseries\color{teal} 6.3 Validação de conteúdo}\par\smallskip
+O teste compara os pares únicos (destinatário, UUID) e a igualdade dos IDs entre ACK e evento. No histórico, confere UUID, conteúdo, remetente, conversa, quantidade, unicidade e ordenação. Conferir só o total permitiria que duplicatas escondessem ausências. A paginação do histórico usa páginas de 17 itens para exercitar várias consultas. Os CSVs registram login, conexões, confirmações e entregas; os JSONs registram parâmetros, ambiente e verificações.
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 7. Resultados de concorrência e carga}\par\medskip
+As seis execuções passaram [6]. Em cada uma ocorreram 100 logins concorrentes, 100 sockets prontos, 1.000 confirmações, 1.000 registros no histórico e 5.000 entregas autorizadas únicas. Não houve entrega ausente, duplicação persistida ou entrega a membro de outro grupo para as mensagens examinadas. No total, o ensaio verificou 6.000 mensagens e 30.000 entregas.
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.1\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.12\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.28\linewidth-8pt\relax}@{}}\toprule
+\textbf{Chat} & \textbf{Rodada} & \textbf{Vazão (msg/s)} & \textbf{ACK p95 (ms)} & \textbf{Entrega p95 (ms)} \\ \midrule
+1 & 1 & 274,5 & 839,6 & 1.106,8 \\
+1 & 2 & 342,0 & 518,4 & 571,2 \\
+1 & 3 & 432,6 & 388,8 & 450,9 \\
+2 & 1 & 408,8 & 586,1 & 655,4 \\
+2 & 2 & 422,8 & 386,2 & 516,2 \\
+2 & 3 & 464,6 & 491,5 & 542,8 \\
+\bottomrule\end{tabular}\end{center}
+\begin{center}
+\includegraphics[width=.94\linewidth,height=2.4583333333333335in,keepaspectratio]{figures/comparacao_carga.pdf}\par
+\footnotesize Figura 2. Medidas individuais das seis rodadas. A vazão usa o intervalo da fase de envio; p95 é calculado separadamente em cada rodada. Fonte: results/chat*\_r*/summary.json e CSVs.
+\end{center}
+Com duas réplicas Chat, as conexões ficaram em 50/50 em todas as rodadas, e os 20 grupos continham participantes em réplicas diferentes. A mediana da vazão foi 342,0 msg/s com uma réplica e 422,8 msg/s com duas: razão de 1,236 e ganho observado de 23,6\%. A mediana dos p95 de entrega passou de 571,2 para 542,8 ms.
+
+A variabilidade é relevante: a vazão com uma réplica variou de 274,5 a 432,6 msg/s. Os intervalos das configurações se sobrepõem. Três repetições e um host compartilhado não permitem atribuir todo o ganho ao número de réplicas nem estabelecer uma capacidade máxima. A evidência é consistente com distribuição de trabalho e não prova crescimento linear.
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 8. Falhas, recuperação e discussão}\par\medskip
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.26\linewidth-8pt\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.74\linewidth-8pt\relax}@{}}\toprule
+\textbf{Situação testada} & \textbf{Resultado observado} \\ \midrule
+Queda abrupta de Chat & SIGKILL em uma réplica. Duas conexões afetadas reconectaram pelo gerador em 65,0 ms, em 2 tentativas. A réplica sobrevivente continuou atendendo. \\
+Persistência durante a falha & Mensagem confirmada na réplica sobrevivente foi recuperada no histórico. Reenvio da chave conservou o mesmo ID. Após reconexão, todos os membros receberam novo envio. \\
+Queda de Auth & Após SIGKILL de Auth 1, 12 logins terminaram em Auth 2. O gerador repetiu uma requisição transitória. O Chat valida o JWT localmente, sem consultar Auth a cada mensagem. \\
+Queda do Store & A escrita recebeu 503 e não houve ACK falso. A parada bloqueou novos envios, tornando visível o ponto único de falha. \\
+Reconexão e paginação & 107 mensagens geradas com o destinatário offline foram recuperadas sem lacunas, em páginas de 17. \\
+Autorização e expiração & Não membros receberam 403. Tokens adulterados/expirados foram rejeitados. Um socket autenticado encerrou ao expirar o token. \\
+\bottomrule\end{tabular}\end{center}
+O tempo de reconexão acima pertence ao gerador de integração, que tenta novamente imediatamente. Não mede o atraso de reconexão do navegador, cujo algoritmo usa espera exponencial com jitter. O ensaio de falha utilizou quatro sockets, enquanto os ensaios de 100 sockets avaliaram carga sem injeção de falha. Portanto não extrapolamos o tempo medido para 100 clientes falhando simultaneamente.
+
+\medskip
+{\large\bfseries\color{teal} 8.1 Disponibilidade alcançada}\par\smallskip
+O sistema tolera a perda de uma réplica Chat e de uma Auth, preservando a persistência central e o caminho pelo Gateway. Não há eleição de líder, réplica do banco ou failover do Gateway. A disponibilidade integral desejada no objetivo do roteiro é atendida apenas parcialmente. A implementação torna essa fronteira observável em vez de tratar uma queda de banco como sucesso de envio.
+
+\medskip
+{\large\bfseries\color{teal} 8.2 Gargalos e ameaças à validade}\par\smallskip
+A escrita serializada no Store, a fila de requisições e o polling podem aumentar a latência sob carga. Houve entregas acima de dois segundos em algumas rodadas; por isso não afirmamos um prazo máximo de entrega. O gerador também usa recursos do mesmo host. Não foram medidos vários hosts, particionamento de rede prolongado, disco cheio, falha física de disco ou desempenho de longo prazo. Cadastro/login ficaram fora da vazão de mensagens, mas foram medidos separadamente nos arquivos de evidência.
+
+
+\clearpage
+{\Large\bfseries\color{nexo} 9. Conclusão e referências}\par\medskip
+O Nexo Chat implementa os dois microsserviços de negócio exigidos, uma interface de conversas privadas e em grupos, histórico persistente, comunicação por WebSocket e réplicas atrás de um balanceador. O log transacional permite que destinatários em réplicas distintas recebam a mesma mensagem. A idempotência e a recuperação paginada tratam repetição e interrupção de conexão sem depender de uma sessão de servidor específica.
+
+Os testes comprovaram os fluxos implementados, o balanceamento 50/50 e a entrega de todas as mensagens da carga especificada. As medidas indicaram maior mediana de vazão com duas réplicas, com variação suficiente para exigir cautela na generalização. A contribuição principal é relacionar arquitetura, garantia de persistência e evidência experimental. O sistema é um protótipo acadêmico reproduzível; alta disponibilidade integral continua sendo uma evolução necessária.
+
+\medskip
+{\large\bfseries\color{teal} 9.1 Evoluções prioritárias}\par\smallskip
+Para ampliar o alcance, migrar a persistência para um banco com replicação e failover, redundar o Gateway, usar broker com log distribuído, limitar tentativas de login e acrescentar observabilidade. Antes de implantação externa, habilitar TLS, política de backup, revogação de sessão e migrações. Novos ensaios deveriam usar gerador separado, mais repetições, patamares graduais de carga e falha durante a carga de 100 clientes.
+
+\medskip
+{\large\bfseries\color{teal} 9.2 Estado de entrega}\par\smallskip
+O pacote contém código, dependências, iniciador local, Compose, testes e evidências, relatório editável, slides e guia de apresentação. A publicação da URL do repositório, a autorização do trio e a execução visual no navegador da apresentação continuam pendentes. O teste de navegador está preparado, mas não é apresentado como aprovado. Docker e Windows não foram executados. Essas pendências não alteram os resultados medidos em Linux.
+
+\medskip
+{\large\bfseries\color{teal} Referências}\par\smallskip
+[1] HANNE, Michelle. Sistemas Distribuídos - CEFET-MG. Trabalho Final: Sistema de Chat Distribuído. Roteiro 2026/1, 2 p. Documento fornecido pela disciplina.
+
+[2] FASTAPI. WebSockets. Disponível em: https://fastapi.tiangolo.com/advanced/websockets/. Acesso em: 27 nov. 2026.
+
+[3] SQLITE. Write-Ahead Logging. Disponível em: https://www.sqlite.org/wal.html. Acesso em: 27 nov. 2026.
+
+[4] SQLITE. SQLite Over a Network, Caveats and Considerations. Disponível em: https://sqlite.org/useovernet.html. Acesso em: 27 nov. 2026.
+
+[5] PYTHON SOFTWARE FOUNDATION. hashlib - Key derivation. Disponível em: https://docs.python.org/3/library/hashlib.html\#key-derivation. Acesso em: 27 nov. 2026.
+
+[6] EVIDÊNCIAS DO PROJETO. results/unit\_tests.txt, results/integration/summary.json, results/frontend\_state.json, results/frontend\_network/summary.json e results/chat1\_r1 a chat2\_r3. Dados gerados pela execução dos scripts entregues em 27 nov. 2026.
+
+\end{document}

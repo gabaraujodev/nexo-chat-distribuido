@@ -1,0 +1,38 @@
+[chat1_r1] Provisionando 100 contas sintéticas...
+[chat1_r1] Disparando 100 logins concorrentes...
+[chat1_r1] Abrindo 100 WebSockets e aguardando a barreira...
+[chat1_r1] Barreira pronta: {'chat-1': 100}. Enviando 1000 mensagens...
+{
+  "label": "chat1_r1",
+  "success": true,
+  "concurrent_ready_websockets": 100,
+  "websocket_instance_distribution": {
+    "chat-1": 100
+  },
+  "acknowledged_messages": 1000,
+  "unique_authorized_deliveries": 5000,
+  "persisted_messages": 1000,
+  "missing_deliveries": 0,
+  "unauthorized_delivery_frames": 0,
+  "throughput_committed_messages_per_second": 274.47894849436165,
+  "ack_latency": {
+    "count": 1000,
+    "min_ms": 3.3945200000289333,
+    "mean_ms": 299.6452761989998,
+    "p50_ms": 225.32538699999805,
+    "p95_ms": 839.5772921500225,
+    "p99_ms": 1280.824888039937,
+    "max_ms": 1630.532085000027
+  },
+  "delivery_latency": {
+    "count": 5000,
+    "min_ms": 7.968321000021206,
+    "mean_ms": 518.5563114900003,
+    "p50_ms": 442.2068774999275,
+    "p95_ms": 1106.7655745000263,
+    "p99_ms": 1630.6240470700118,
+    "max_ms": 2182.7193499999566
+  },
+  "errors": []
+}
+Resultados: /workspace/scratch/adc5920a84eb/chat_distribuido/results/chat1_r1

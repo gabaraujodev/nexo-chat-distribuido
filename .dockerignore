@@ -1,0 +1,13 @@
+.git
+.venv
+.runtime
+data
+tmp
+results
+__pycache__
+*.pyc
+.env
+**/secrets.json
+**/runtime.json
+docs/*.pdf
+docs/*.pptx

@@ -1,0 +1,81 @@
+name: nexo-chat
+
+x-common: &common
+  build: .
+  restart: unless-stopped
+  environment: &environment
+    INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Execute python scripts/generate_env.py}
+    JWT_SECRET: ${JWT_SECRET:?Execute python scripts/generate_env.py}
+    STORE_URL: http://store:8090
+    EVENT_POLL_INTERVAL: "0.05"
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+    start_period: 10s
+  networks: [nexo]
+
+services:
+  store:
+    <<: *common
+    environment:
+      <<: *environment
+      INSTANCE_ID: store
+      DB_PATH: /data/nexo.sqlite3
+    command: ["python", "-m", "uvicorn", "backend.store:app", "--host", "0.0.0.0", "--port", "8090", "--no-access-log"]
+    volumes: ["nexo_data:/data"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  auth-1:
+    <<: *common
+    environment: {<<: *environment, INSTANCE_ID: auth-1}
+    command: ["python", "-m", "uvicorn", "backend.auth:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    depends_on: {store: {condition: service_healthy}}
+
+  auth-2:
+    <<: *common
+    environment: {<<: *environment, INSTANCE_ID: auth-2}
+    command: ["python", "-m", "uvicorn", "backend.auth:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    depends_on: {store: {condition: service_healthy}}
+
+  chat-1:
+    <<: *common
+    environment: {<<: *environment, INSTANCE_ID: chat-1}
+    command: ["python", "-m", "uvicorn", "backend.chat:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--ws-max-size", "65536"]
+    depends_on: {store: {condition: service_healthy}}
+
+  chat-2:
+    <<: *common
+    environment: {<<: *environment, INSTANCE_ID: chat-2}
+    command: ["python", "-m", "uvicorn", "backend.chat:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--ws-max-size", "65536"]
+    depends_on: {store: {condition: service_healthy}}
+
+  gateway:
+    <<: *common
+    environment:
+      AUTH_BACKENDS: http://auth-1:8000,http://auth-2:8000
+      CHAT_BACKENDS: http://chat-1:8000,http://chat-2:8000
+    command: ["python", "-m", "uvicorn", "backend.gateway:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log", "--ws-max-size", "65536"]
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      auth-1: {condition: service_healthy}
+      auth-2: {condition: service_healthy}
+      chat-1: {condition: service_healthy}
+      chat-2: {condition: service_healthy}
+
+networks:
+  nexo:
+    driver: bridge
+
+volumes:
+  nexo_data:

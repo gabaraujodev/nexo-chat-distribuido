@@ -1,0 +1,31 @@
+{
+  "executed_at": "2026-11-27T18:40:16.645Z",
+  "passed": true,
+  "scope": "Lógica real de frontend em VM Node, DOM mínimo e HTTP controlado; sem validação visual ou navegador.",
+  "checks": [
+    {
+      "name": "HTTP de usuário anterior é descartado após troca de sessão",
+      "passed": true
+    },
+    {
+      "name": "Geração impede resposta antiga mesmo se token tiver o mesmo valor",
+      "passed": true
+    },
+    {
+      "name": "Login não transmite Bearer da sessão anterior",
+      "passed": true
+    },
+    {
+      "name": "Novo ready recupera 150 mensagens após resposta HTTP antiga em voo",
+      "passed": true
+    },
+    {
+      "name": "Conclusão antiga não apaga tarefa da sessão nova",
+      "passed": true
+    },
+    {
+      "name": "Confirmação e evento repetidos exibem um único ID",
+      "passed": true
+    }
+  ]
+}

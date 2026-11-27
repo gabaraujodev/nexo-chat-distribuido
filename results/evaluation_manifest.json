@@ -1,0 +1,42 @@
+{
+  "started_at": "2026-11-27T18:36:40.476181+00:00",
+  "quick": false,
+  "success": true,
+  "method": "Processos independentes no mesmo host; cenários alternados; DB novo por rodada.",
+  "replications": 3,
+  "measurements": [
+    "chat1_r1/summary.json",
+    "chat2_r1/summary.json",
+    "chat1_r2/summary.json",
+    "chat2_r2/summary.json",
+    "chat1_r3/summary.json",
+    "chat2_r3/summary.json"
+  ],
+  "work_directory": "/workspace/scratch/adc5920a84eb/runtime/final_evaluation",
+  "finished_at": "2026-11-27T18:37:38.884416+00:00",
+  "source_sha256": {
+    "backend/__init__.py": "ce60f2de32d4b86d9d2f896a69d4c9cb44e6cd7f42666aaed82a7ec2df0a3a3f",
+    "backend/auth.py": "45440fe6430768e7d926402d497a334052349430af97ed509217ef6daa9e8312",
+    "backend/chat.py": "5c23396b637b3dab2b118e1ffd60902b3717e7a3ac6677dd3553d157d791a101",
+    "backend/common.py": "23912fa4329234cec433effbff3c7e72fe53528f7ab212aa292f39697658ff7e",
+    "backend/gateway.py": "2fd91f161ff32129963760d9ca7254003aafc28ad31f1e7b4854fe3e7349bc3c",
+    "backend/models.py": "ba4347b8ce6bb428b8969cc3a8c25adcaba55ef10d1a1617ce51ce0f87eb6c7e",
+    "backend/security.py": "2bf3c718a5fa31b1339d0c39ab8d0634bb68840cecebf20b3f6198c8b1d20b14",
+    "backend/settings.py": "15ffdd1a7719373711dee74dc38d8293c6f145817ce33b495f3a71795c6236d9",
+    "backend/store.py": "6d5d5d712e34fbc32b99dc558f6d7303d1cbddbcb028c5f0d6df40e7c44d765e",
+    "frontend/app.js": "59d48df70dfcadfb5caf8d60cfa03f25c96fb71b6379f66b90003c540e72632b",
+    "frontend/index.html": "84a591e4f3e8ff824bbfafab29fb4ddfe77aec2f4c5fbb29609d84605bcddf65",
+    "frontend/styles.css": "4cc5b49233c43a9ca85d0764c3003430d19711a24d6ac99e9d0ae5c01c1977c9",
+    "scripts/browser_test.py": "a52a8f3a2f1a59f1598a0903ed2b355283b84b3b603e806785e1b495d1f2469e",
+    "scripts/generate_env.py": "1db950b8c2da7ce89e9ab4af742492cdf57cca36f32d40588c224c9bc1ce19b2",
+    "scripts/integration_test.py": "e7274e8fe12a25708394a3e7bf1f1f3899a448f5a98a749582fbdc26bcfff740",
+    "scripts/load_test.py": "5877e58f1474ba2ef57030633b8677bba9d3a86260170df7560676accf863405",
+    "scripts/run_evaluation.py": "1ce0741f5daaf8a852a2bfa803814e996fb229d0e96925587afeba3ddcc12692",
+    "scripts/run_local.py": "680ae0bb9ccf9bf66cc53967d9616833e227873f3407e8510c5bf8f185b25d2a",
+    "tests/__init__.py": "8e8f6e6702297f9c75fc3fea8c8a9464b1e2756b5c439239a07bb18571dff6f5",
+    "tests/support.py": "2a4bfdcb47eb842e62bfb924e7272d373897e09e2065e676d994140704420bcd",
+    "tests/test_models.py": "e6c8b28cb8584e89aa34c869d2e2c2d396aa9b264cd96878b7e8920f2a52f9d7",
+    "tests/test_security.py": "87cdec43f6bf95c72210b9c6c0fa93a4c01658a44dd1f33b14fe5fe131947b04",
+    "tests/test_store.py": "3333be508123a6ac58e0f327eb08b362624ddf451b88fb910876efbafad1aec0"
+  }
+}

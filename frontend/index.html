@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123d5a">
+  <meta name="description" content="Nexo Chat: conversas privadas e em grupo, com mensagens em tempo real.">
+  <title>Nexo Chat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%23123d5a'/%3E%3Ctext x='24' y='34' text-anchor='middle' font-family='Arial' font-size='32' font-weight='bold' fill='white'%3EN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 1v-9.5A8.5 8.5 0 0 1 11.5 3H13a8 8 0 0 1 8 8.5Z"/><path d="M8 10h8M8 14h5"/></symbol>
+    <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5.7"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6M8 12h13"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 4H4v16h5M14 8l4 4-4 4M8 12h12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.5 7a8 8 0 0 1 13-.5L20 9M4 15l1.5 2.5a8 8 0 0 0 13-.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  </svg>
+
+  <main id="auth-screen" class="auth-screen">
+    <section class="auth-story" aria-label="Sobre o Nexo Chat">
+      <a class="brand brand-light" href="/" aria-label="Nexo Chat, página inicial"><span class="brand-mark">n</span><span>nexo<span class="brand-suffix">chat</span></span></a>
+      <div class="auth-story-content">
+        <span class="eyebrow">CONVERSAS QUE CONECTAM</span>
+        <h1>Um espaço para<br>trocar ideias.</h1>
+        <p>Converse em particular, reúna seu grupo e continue de onde parou.</p>
+        <div class="story-thread" aria-hidden="true">
+          <div class="story-bubble"><span class="story-avatar">G</span><div><strong>Uma ideia começa aqui.</strong><span>Compartilhe com quem faz parte dela.</span></div></div>
+          <div class="story-bubble story-bubble-reply"><span>Vamos conversar?</span><svg class="icon"><use href="#i-check"></use></svg></div>
+        </div>
+        <div class="story-features"><span><svg class="icon"><use href="#i-chat"></use></svg>Conversas privadas</span><span><svg class="icon"><use href="#i-group"></use></svg>Grupos</span></div>
+      </div>
+      <p class="project-credit">Projeto de Sistemas Distribuídos <span>CEFET-MG</span></p>
+    </section>
+    <section class="auth-panel" aria-labelledby="auth-title">
+      <div class="auth-card">
+        <div class="auth-mobile-brand brand"><span class="brand-mark">n</span><span>nexo<span class="brand-suffix">chat</span></span></div>
+        <span class="eyebrow">BEM-VINDO AO NEXO</span>
+        <h2 id="auth-title">Entre na conversa.</h2>
+        <p id="auth-description" class="muted">Use seu usuário e sua senha para continuar.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Acesso à conta">
+          <button type="button" id="login-tab" role="tab" aria-selected="true" aria-controls="login-form" class="active">Entrar</button>
+          <button type="button" id="register-tab" role="tab" aria-selected="false" aria-controls="login-form">Criar conta</button>
+        </div>
+        <form id="login-form" novalidate>
+          <div id="display-name-field" class="field" hidden><label for="display-name">Seu nome</label><input id="display-name" name="display_name" autocomplete="name" minlength="2" maxlength="80" placeholder="Como você quer aparecer" disabled></div>
+          <div class="field"><label for="username">Usuário</label><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required placeholder="seu_usuario"><small id="username-hint" hidden>De 3 a 24 caracteres: letras minúsculas, números e _.</small></div>
+          <div class="field"><label for="password">Senha</label><div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Sua senha"><button id="toggle-password" type="button" aria-label="Mostrar senha">Mostrar</button></div><small id="password-hint" hidden>Use pelo menos 8 caracteres.</small></div>
+          <p id="auth-error" class="inline-error" role="alert" hidden></p>
+          <button id="auth-submit" class="button button-primary auth-submit" type="submit"><span>Entrar</span><svg class="icon"><use href="#i-back"></use></svg></button>
+        </form>
+        <p class="auth-note"><svg class="icon"><use href="#i-lock"></use></svg>Sua senha nunca fica salva neste navegador.</p>
+      </div>
+      <footer class="auth-footer">Gabriel Araujo Barbosa · Luisa Reis Ribeiro<br>Maria Vitória Rodrigues Peixoto</footer>
+    </section>
+  </main>
+
+  <main id="chat-screen" class="chat-screen" hidden>
+    <aside class="sidebar" aria-label="Suas conversas">
+      <header class="sidebar-brand"><div class="brand"><span class="brand-mark">n</span><span>nexo<span class="brand-suffix">chat</span></span></div><span class="project-label">CEFET-MG</span></header>
+      <div class="sidebar-heading"><h1>Conversas</h1><button id="new-conversation" class="icon-button button-new" type="button" aria-label="Nova conversa" title="Nova conversa"><svg class="icon"><use href="#i-plus"></use></svg></button></div>
+      <label class="search-field"><svg class="icon"><use href="#i-search"></use></svg><input id="conversation-search" type="search" autocomplete="off" placeholder="Buscar conversa" aria-label="Buscar conversa"></label>
+      <div id="conversation-list" class="conversation-list" aria-label="Lista de conversas"></div>
+      <div class="sidebar-bottom"><div class="current-user"><div id="current-user-avatar" class="avatar avatar-user"></div><div class="current-user-text"><strong id="current-user-name"></strong><span id="current-user-username"></span></div><button id="logout-button" class="icon-button" type="button" title="Sair da conta" aria-label="Sair da conta"><svg class="icon"><use href="#i-exit"></use></svg></button></div></div>
+    </aside>
+
+    <section class="chat-workspace" aria-label="Área da conversa">
+      <div id="connection-banner" class="connection-banner" role="status" hidden><svg class="icon"><use href="#i-refresh"></use></svg><span id="connection-banner-text"></span><button type="button" id="reconnect-button">Tentar agora</button></div>
+      <div id="empty-conversation" class="empty-conversation"><div class="empty-symbol"><svg class="icon"><use href="#i-chat"></use></svg></div><span class="eyebrow">SEU ESPAÇO DE CONVERSA</span><h2>Uma boa conversa<br>começa com um olá.</h2><p>Escolha uma conversa ao lado ou crie uma nova para começar.</p><button id="empty-new-conversation" class="button button-primary" type="button"><svg class="icon"><use href="#i-plus"></use></svg>Nova conversa</button><div class="empty-footer"><span class="status-dot" id="empty-status-dot"></span><span id="empty-status">Conectando...</span></div></div>
+      <div id="active-conversation" class="active-conversation" hidden>
+        <header class="conversation-header"><button id="back-to-list" type="button" class="icon-button back-button" aria-label="Voltar para conversas"><svg class="icon"><use href="#i-back"></use></svg></button><div id="conversation-avatar" class="avatar"></div><div class="conversation-title"><h2 id="conversation-name"></h2><button id="conversation-members" class="members-button" type="button"></button></div><div class="connection-info"><span class="connection-label"><span id="connection-dot" class="status-dot"></span><span id="connection-state">Conectando</span></span><span id="server-instance" class="server-instance"></span></div></header>
+        <div id="message-scroller" class="message-scroller" tabindex="0" aria-label="Histórico da conversa"><div class="history-controls"><button id="load-older" type="button" class="text-button" hidden>Carregar mensagens anteriores</button><span id="history-status" class="history-status"></span></div><div id="message-list" class="message-list" role="log" aria-label="Mensagens" aria-live="polite" aria-relevant="additions"></div></div>
+        <div id="typing-error" class="composer-error" role="alert" hidden></div>
+        <form id="message-form" class="composer"><label class="sr-only" for="composer-input">Mensagem</label><div class="composer-row"><textarea id="composer-input" rows="1" maxlength="4000" placeholder="Escreva uma mensagem..." aria-describedby="composer-help"></textarea><button id="send-button" type="submit" class="send-button" aria-label="Enviar mensagem" title="Enviar mensagem" disabled><svg class="icon"><use href="#i-send"></use></svg></button></div><div class="composer-footer"><span id="composer-help">Enter para enviar. Shift + Enter para nova linha.</span><span id="character-count">0 / 4000</span></div></form>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="new-dialog" class="modal" aria-labelledby="new-dialog-title">
+    <div class="modal-header"><div><span class="eyebrow">COMECE UMA CONVERSA</span><h2 id="new-dialog-title">Com quem vamos conversar?</h2></div><button id="close-new-dialog" type="button" class="icon-button" aria-label="Fechar"><svg class="icon"><use href="#i-close"></use></svg></button></div>
+    <form id="new-conversation-form">
+      <div class="modal-tabs" role="tablist" aria-label="Tipo de conversa"><button id="direct-tab" type="button" role="tab" aria-selected="true" class="active"><svg class="icon"><use href="#i-user"></use></svg>Pessoa</button><button id="group-tab" type="button" role="tab" aria-selected="false"><svg class="icon"><use href="#i-group"></use></svg>Grupo</button></div>
+      <div id="group-name-field" class="field" hidden><label for="group-name">Nome do grupo</label><input id="group-name" minlength="2" maxlength="80" placeholder="Ex.: Projeto de Sistemas Distribuídos" disabled></div>
+      <label class="search-field modal-search"><svg class="icon"><use href="#i-search"></use></svg><input id="user-search" type="search" autocomplete="off" placeholder="Buscar por nome ou usuário" aria-label="Buscar pessoas"></label>
+      <div id="user-list" class="user-list" role="group" aria-label="Pessoas disponíveis"></div>
+      <p id="selection-count" class="selection-count">Selecione uma pessoa.</p><p id="new-dialog-error" class="inline-error" role="alert" hidden></p>
+      <div class="modal-footer"><button id="cancel-new-dialog" class="button button-secondary" type="button">Cancelar</button><button id="create-conversation" class="button button-primary" type="submit" disabled>Iniciar conversa</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="members-dialog" class="modal members-modal" aria-labelledby="members-title"><div class="modal-header"><div><span class="eyebrow">NESTA CONVERSA</span><h2 id="members-title">Participantes</h2></div><button id="close-members-dialog" type="button" class="icon-button" aria-label="Fechar"><svg class="icon"><use href="#i-close"></use></svg></button></div><div id="members-list" class="members-list"></div></dialog>
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+  <noscript><div class="noscript">Ative o JavaScript no navegador para usar o Nexo Chat.</div></noscript>
+</body>
+</html>

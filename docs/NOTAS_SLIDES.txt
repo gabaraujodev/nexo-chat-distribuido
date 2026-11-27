@@ -1,0 +1,175 @@
+NEXO CHAT — NOTAS DOS SLIDES
+Divisão de falas sugerida para ensaio.
+
+SLIDE 1 — Nexo Chat
+
+Fala sugerida: Gabriel. Tempo: 35 segundos.
+
+Neste trabalho construímos o Nexo Chat, um sistema com autenticação e mensagens em serviços separados. O objetivo é mostrar o funcionamento distribuído de ponta a ponta: cadastro, mensagens privadas, grupos, histórico, balanceamento e recuperação após a queda de uma réplica. A apresentação separa as decisões de implementação dos resultados realmente medidos. A turma pode acompanhar o código e repetir os ensaios. A divisão das falas é apenas uma sugestão para ensaio.
+
+FONTES E EVIDÊNCIAS
+SD_TP_Final_2026.pdf, roteiro fornecido pela professora.
+chat_distribuido/docs/CONTRATO.md.
+
+SLIDE 2 — Objetivo e requisitos do trabalho
+
+Fala sugerida: Gabriel. Tempo: 45 segundos.
+
+O roteiro pede comunicação em tempo real, microsserviços independentes, persistência, réplicas e balanceamento. Também exige interface responsiva, conversas privadas e grupos. Nosso ensaio de carga usa exatamente a dimensão mínima de 100 usuários e 20 grupos. Os detalhes de disponibilidade serão delimitados ao final: as réplicas de aplicação toleram falha, enquanto a persistência e o gateway permanecem centrais. O relatório tem até dez páginas e acompanha o código-fonte e os scripts de reprodução.
+
+FONTES E EVIDÊNCIAS
+SD_TP_Final_2026.pdf, páginas 1–2.
+chat_distribuido/docs/CONTRATO.md.
+
+SLIDE 3 — Arquitetura distribuída
+
+Fala sugerida: Gabriel. Tempo: 70 segundos.
+
+Cada caixa representa um processo independente. O navegador usa uma única entrada, o Gateway, que balanceia requisições de autenticação e conexões WebSocket. Auth cuida de contas e credenciais. Chat mantém os sockets locais e aplica o protocolo de mensagens. Ambos acessam o Store por HTTP. Somente o Store abre o arquivo SQLite. Cada Chat acompanha o log inteiro com um cursor próprio, de modo que uma mensagem criada por uma réplica também alcance usuários conectados à outra. A aplicação não compartilha um arquivo SQLite entre hosts. A documentação oficial do SQLite descreve o uso de um proxy junto ao arquivo como alternativa para acesso remoto. Neste ensaio, os processos rodaram em um único host.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/backend/gateway.py; backend/auth.py; backend/chat.py; backend/store.py.
+https://sqlite.org/useovernet.html
+https://fastapi.tiangolo.com/advanced/websockets/
+
+SLIDE 4 — Modelo de dados e responsabilidade do Store
+
+Fala sugerida: Luisa. Tempo: 55 segundos.
+
+O modelo relacional usa cinco entidades. Users guarda credenciais com hash e perfil público. Conversations diferencia privados e grupos. Memberships representa os participantes e serve de base para autorização. Messages preserva remetente, conteúdo, data e UUID enviado pelo cliente. Events é o log usado pelas réplicas. A chave única de idempotência combina remetente e UUID. Para o privado, uma chave única do par ordenado evita criar duas conversas quando os dois usuários iniciam simultaneamente. O ID inteiro de mensagem fornece a ordem de gravação. O timestamp UTC serve à apresentação. SQLite com WAL facilita leitores concorrentes, mas conserva um único escritor por vez.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/backend/store.py, SCHEMA e Repository.
+https://www.sqlite.org/wal.html
+
+SLIDE 5 — Mensagem e evento na mesma transação
+
+Fala sugerida: Luisa. Tempo: 60 segundos.
+
+O ponto crítico é não separar a persistência da mensagem da criação do evento. O Store abre uma transação de escrita, verifica se o remetente participa da conversa, verifica a chave de idempotência, grava mensagem e evento e confirma o commit. Se a inserção do evento falha, a mensagem também sofre rollback. Isso foi testado com falha injetada sobre um banco real. O Chat envia o ACK apenas depois da resposta confirmada do Store. Esse ACK significa que a mensagem foi persistida. A chegada ao destinatário é uma etapa posterior. Não implementamos recibo de leitura nem afirmamos entrega exatamente uma vez pela rede.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/backend/store.py, Repository.send_message e transaction.
+chat_distribuido/backend/chat.py, protocolo send/ack.
+chat_distribuido/tests/test_store.py, test_failure_in_event_insert_rolls_back_message.
+
+SLIDE 6 — Entrega entre clientes em réplicas diferentes
+
+Fala sugerida: Luisa. Tempo: 65 segundos.
+
+O cliente autentica o WebSocket no primeiro frame e recebe ready, com o identificador da réplica. No envio, Chat 1 encaminha a gravação ao Store. Depois do commit, o remetente recebe ACK. O evento fica disponível no log. Chat 2 consulta o log com seu próprio cursor e envia a mensagem ao cliente B. Cada Chat lê todos os eventos, porque uma fila que entregasse cada mensagem a apenas um worker perderia os destinatários ligados aos outros. O polling de 50 milissegundos é interno, entre Chat e Store. No navegador, a conexão é persistente e o recebimento acontece por push WebSocket. O desenho omite o Gateway e o eco ao próprio remetente para destacar a propagação entre réplicas.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/docs/CONTRATO.md, seção WebSocket.
+chat_distribuido/backend/chat.py, EventDistributor e websocket_endpoint.
+https://fastapi.tiangolo.com/advanced/websockets/
+
+SLIDE 7 — Reenvio idempotente e recuperação de histórico
+
+Fala sugerida: Luisa. Tempo: 60 segundos.
+
+Uma falha pode acontecer depois do commit e antes de o ACK chegar ao cliente. Por isso o reenvio mantém o mesmo UUID. Se remetente, conversa e conteúdo coincidem, o Store retorna a mensagem original. Se a chave for reutilizada para outro payload, retorna conflito 409. Isso permite repetição segura após resultado ambíguo. Na recuperação, o cliente conecta o WebSocket antes de buscar histórico e mescla as duas fontes pelo ID persistente. Ao reconectar, busca todas as páginas após o cursor confirmado via REST. O maior ID recebido pelo WebSocket não avança esse cursor, pois mensagens anteriores podem ainda não ter sido recuperadas. O teste deixou um usuário offline enquanto 107 mensagens eram gravadas e recuperou todas, com páginas de 17, sem lacunas. A semântica combina persistência idempotente com recuperação e deduplicação na interface.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/backend/store.py, send_message e history.
+chat_distribuido/frontend/app.js.
+chat_distribuido/results/integration/summary.json, reconexao_recupera_mais_de_100_mensagens_sem_lacunas.
+
+SLIDE 8 — Autenticação e controle de acesso
+
+Fala sugerida: Gabriel. Tempo: 55 segundos.
+
+A senha nunca é armazenada em texto. O serviço aplica PBKDF2-HMAC-SHA256 com salt aleatório e 600 mil iterações. O trabalho de hash vai para threads, com limite de concorrência, para não bloquear o event loop. Auth emite JWT HS256 e Chat valida assinatura, emissor, audiência e expiração. O token viaja no primeiro frame WebSocket, sem aparecer na URL. Toda leitura e escrita de conversa verifica a participação do usuário, e o remetente vem do token, não de um campo livre enviado pelo navegador. O Store exige um segredo interno. A sessão aberta também fecha quando o JWT expira. A versão acadêmica usa segredo simétrico entre serviços e não implementa lista de revogação de tokens.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/backend/security.py; backend/auth.py; backend/chat.py; backend/store.py.
+chat_distribuido/results/unit_tests.txt.
+chat_distribuido/results/integration/summary.json.
+
+SLIDE 9 — Metodologia do ensaio de carga
+
+Fala sugerida: Maria Vitória. Tempo: 65 segundos.
+
+Os ensaios usam clientes reais HTTP e WebSocket, sem métricas simuladas. Primeiro, provisionamos as contas e disparamos 100 logins sobrepostos. Depois abrimos 100 sockets e só iniciamos os envios quando todos recebem ready e continuam conectados. Os usuários estão divididos em 20 grupos de cinco. Cada pessoa envia dez mensagens e aguarda o ACK antes da próxima, com pausa de 20 milissegundos. Isso totaliza mil mensagens persistidas e cinco mil entregas, pois o remetente também recebe o evento. Repetimos três vezes com uma réplica Chat e três vezes com duas, mantendo duas réplicas Auth. Os IDs de mensagens mudam entre execuções. As latências usam o mesmo relógio monotônico no gerador. Todos os processos compartilham um host Linux com Python 3.12.14.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/scripts/load_test.py.
+chat_distribuido/scripts/run_evaluation.py.
+chat_distribuido/results/chat1_r1/summary.json a results/chat2_r3/summary.json.
+
+SLIDE 10 — Resultados das seis execuções
+
+Fala sugerida: Maria Vitória. Tempo: 75 segundos.
+
+Esta tabela mostra todos os pontos medidos, sem escolher apenas a melhor execução. A coluna de vazão divide as mensagens confirmadas pelo intervalo entre o primeiro envio e o último ACK. As latências p95 de confirmação e de entrega são calculadas sobre observações individuais. Cada execução confirmou mil mensagens, persistiu uma cópia de cada uma e recebeu cinco mil entregas autorizadas únicas. Não houve entregas faltantes ou para não membros entre os sockets observados. Com duas réplicas, o balanceamento colocou exatamente cinquenta conexões em cada Chat. A variação entre repetições é relevante, especialmente no cenário de uma réplica, por isso o resultado deve ser interpretado como um ensaio local e não como uma capacidade garantida para qualquer ambiente.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/results/chat1_r1/summary.json
+chat_distribuido/results/chat1_r2/summary.json
+chat_distribuido/results/chat1_r3/summary.json
+chat_distribuido/results/chat2_r1/summary.json
+chat_distribuido/results/chat2_r2/summary.json
+chat_distribuido/results/chat2_r3/summary.json
+
+SLIDE 11 — Comparação de vazão entre cenários
+
+Fala sugerida: Maria Vitória. Tempo: 65 segundos.
+
+O gráfico mantém as três repetições visíveis. A mediana da vazão foi 342,0 mensagens por segundo com uma réplica e 422,8 com duas. A diferença relativa observada entre as medianas foi de 23,6%. Isso é uma descrição dessas seis execuções, não uma estimativa universal de ganho ou uma prova estatística. A amplitude dos valores de uma réplica foi grande, e as faixas dos dois cenários se sobrepõem. Também dividimos CPU, memória e Store no mesmo host. O resultado demonstra capacidade de adicionar processos, distribuir conexões e manter comunicação entre réplicas. Para avaliar escala em máquinas distintas, seria necessário repetir o experimento com recursos controlados, mais carga e análise do gargalo de persistência.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/results/chat1_r1/summary.json
+chat_distribuido/results/chat1_r2/summary.json
+chat_distribuido/results/chat1_r3/summary.json
+chat_distribuido/results/chat2_r1/summary.json
+chat_distribuido/results/chat2_r2/summary.json
+chat_distribuido/results/chat2_r3/summary.json
+
+SLIDE 12 — Testes funcionais e continuidade após falhas
+
+Fala sugerida: Maria Vitória. Tempo: 75 segundos.
+
+A suíte final passou em 23 testes unitários e 18 cenários de integração, sem casos ignorados. Também passaram seis testes de estado do frontend e onze verificações do app.js real, executado em VM Node com DOM mínimo e serviços HTTP/WebSocket reais. Esse último ensaio validou cadastro, login, privado, grupo, histórico e recuperação de 105 mensagens. Ele não renderiza CSS nem substitui um teste visual em navegador. Na falha de Chat, encerramos uma réplica com SIGKILL, mantivemos a conexão da outra, enviamos uma mensagem durante a interrupção e reconectamos os sockets afetados. O tempo observado até todas as conexões de teste voltarem foi 65,0 milissegundos. Esse número vem de um ensaio pequeno de integração e não de uma falha sob carga de cem usuários. Repetimos uma mensagem após a recuperação e o ID persistido permaneceu o mesmo. Na falha de Auth, doze logins concluíram na réplica sobrevivente, com uma requisição transitória repetida. Ao encerrar o Store, novos envios retornaram erro 503, sem confirmação falsa.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/results/unit_tests.txt.
+chat_distribuido/results/integration/summary.json.
+chat_distribuido/results/frontend_state.json.
+chat_distribuido/results/frontend_network/summary.json.
+
+SLIDE 13 — Limitações e alcance dos resultados
+
+Fala sugerida: Gabriel. Tempo: 60 segundos.
+
+É importante delimitar exatamente o que foi construído. Há duas réplicas da aplicação, mas Store e Gateway são únicos. A queda do host ou do Store interrompe novas mensagens. SQLite com WAL serializa escritas, e todas as réplicas consultam o log. Adicionar processos não remove o limite de persistência. O teste comparou processos em um único host, com apenas três repetições por cenário. Não medimos um cluster físico nem disponibilidade de produção. O JavaScript do frontend foi testado contra serviços reais em uma VM Node com DOM mínimo. O projeto inclui também um teste de navegador, mas não houve navegador disponível, então não apresentamos uma validação visual ou de CSS como concluída. Docker Compose também foi entregue sem execução local, pois Docker não estava disponível. Layout e Docker precisam ser conferidos no computador da apresentação.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/docs/CONTRATO.md; docs/TESTES.md.
+chat_distribuido/results/evaluation_manifest.json.
+chat_distribuido/results/frontend_network/summary.json.
+https://www.sqlite.org/wal.html
+
+SLIDE 14 — Roteiro para a demonstração em sala
+
+Fala sugerida: Gabriel, com apoio de Luisa e Maria Vitória. Tempo: 2 a 3 minutos.
+
+Antes da aula, preparar o ambiente, abrir duas sessões independentes do navegador e conferir a interface no computador da apresentação. Iniciar com python scripts/run_local.py --no-browser. Acessar http://127.0.0.1:8080. Cadastrar contas de demonstração, autenticar e abrir um privado. Em seguida, criar um grupo com os três participantes e mostrar a mensagem aparecendo nas sessões. Recarregar uma sessão para demonstrar o histórico. Abrir a página de status para conferir as réplicas. A falha controlada pode ser demonstrada com scripts/integration_test.py --runtime-file data/runtime.json --jwt-secret-file data/secrets.json --failover. O modo --failover requer Linux: valida o PID por /proc e usa SIGKILL. Em Windows ou macOS, encerrar manualmente apenas o PID de uma réplica Chat desta execução, identificado em data/runtime.json, conforme o guia de demonstração. O teste automatizado encerra réplicas, então usar por último e reiniciar o runner depois. Não habilitar store-outage durante a conversa ao vivo sem explicar que haverá indisponibilidade.
+
+FONTES E EVIDÊNCIAS
+chat_distribuido/scripts/run_local.py.
+chat_distribuido/scripts/integration_test.py.
+chat_distribuido/docs/TESTES.md.
+
+SLIDE 15 — Conclusões
+
+Fala sugerida: Maria Vitória. Tempo: 50 segundos.
+
+O Nexo Chat integra autenticação, conversas privadas e grupos em serviços separados. As réplicas comunicam seus eventos por um log durável no Store, e o Gateway distribui os clientes. As seis execuções de carga confirmaram seis mil mensagens e trinta mil entregas autorizadas únicas no total. Os testes de falha mostraram recuperação de conexões e histórico quando uma réplica de aplicação cai. O resultado de desempenho foi superior na mediana do cenário com duas réplicas, mas com variação e limitações experimentais que impedem generalizar esse ganho. Como próximos passos, priorizamos replicação da persistência, redundância do Gateway, TLS e testes em hosts separados. O principal aprendizado foi tratar confirmação de persistência, entrega ao destinatário e recuperação como etapas distintas de um protocolo distribuído.
+
+FONTES E EVIDÊNCIAS
+SD_TP_Final_2026.pdf.
+chat_distribuido/results/chat1_r1/summary.json a results/chat2_r3/summary.json.
+chat_distribuido/results/integration/summary.json.
+https://fastapi.tiangolo.com/advanced/websockets/
+https://www.sqlite.org/wal.html
+https://sqlite.org/useovernet.html

@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "label": "chat1_r3",
+  "started_at": "2026-11-27T18:37:24.855982+00:00",
+  "parameters": {
+    "base_url": "http://127.0.0.1:8080",
+    "users": 100,
+    "groups": 20,
+    "group_size": 5,
+    "messages_per_user": 10,
+    "interval_ms_after_ack": 20.0,
+    "timeout_seconds": 90,
+    "seed": 2026,
+    "one_in_flight_per_user": true,
+    "expected_chat_replicas": 1
+  },
+  "meets_syllabus_load_dimensions": true,
+  "generator_environment": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "logical_cpus_host": 9,
+    "package_versions": {
+      "fastapi": "0.141.1",
+      "httpx": "0.28.1",
+      "websockets": "16.0",
+      "uvicorn": "0.52.1",
+      "pydantic": "2.13.4",
+      "PyJWT": "2.13.0"
+    },
+    "generator_host": "0dc56fa0ae3c",
+    "available_cpus_affinity": 9
+  },
+  "success": true,
+  "errors": [],
+  "status_before": {
+    "service": "Nexo Chat",
+    "strategy": "round_robin_per_connection",
+    "auth": [
+      {
+        "instance_id": "auth-1",
+        "healthy": true,
+        "http_requests": 0,
+        "connection_failures": 0,
+        "websocket_connections_total": 0,
+        "websocket_connections_active": 0
+      },
+      {
+        "instance_id": "auth-2",
+        "healthy": true,
+        "http_requests": 0,
+        "connection_failures": 0,
+        "websocket_connections_total": 0,
+        "websocket_connections_active": 0
+      }
+    ],
+    "chat": [
+      {
+        "instance_id": "chat-1",
+        "healthy": true,
+        "http_requests": 0,
+        "connection_failures": 0,
+        "websocket_connections_total": 0,
+        "websocket_connections_active": 0
+      }
+    ],
+    "note": "Sondagens a cada 1 s. Conexões existentes permanecem na réplica escolhida."
+  },
+  "dataset_id": "bf61ad627",
+  "provisioning_seconds": 1.2158298909999985,
+  "login_duration_seconds": 1.0081536459999825,
+  "login_latency": {
+    "count": 100,
+    "min_ms": 156.96561499999007,
+    "mean_ms": 583.510420719997,
+    "p50_ms": 571.9221599999855,
+    "p95_ms": 966.6675038000108,
+    "p99_ms": 990.8843219999949,
+    "max_ms": 993.9083760000358
+  },
+  "login_instance_distribution": {
+    "auth-2": 50,
+    "auth-1": 50
+  },
+  "login_successes": 100,
+  "maximum_concurrent_login_requests": 100,
+  "websocket_instance_distribution": {
+    "chat-1": 100
+  },
+  "concurrent_ready_websockets": 100,
+  "groups_spanning_multiple_chat_replicas": 0,
+  "history_by_group": [
+    {
+      "group_index": 0,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 1,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 2,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 3,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 4,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 5,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 6,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 7,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 8,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 9,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 10,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 11,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 12,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 13,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 14,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 15,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 16,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 17,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 18,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    },
+    {
+      "group_index": 19,
+      "expected": 50,
+      "persisted": 50,
+      "unique": 50,
+      "missing": 0,
+      "unexpected": 0,
+      "payload_correct": true,
+      "ordered": true
+    }
+  ],
+  "expected_messages": 1000,
+  "acknowledged_messages": 1000,
+  "unique_acknowledged_messages": 1000,
+  "expected_deliveries_including_sender": 5000,
+  "raw_delivery_frames": 5000,
+  "unique_authorized_deliveries": 5000,
+  "duplicate_delivery_frames": 0,
+  "unauthorized_delivery_frames": 0,
+  "invalid_delivery_payload_frames": 0,
+  "delivery_ack_id_mismatches": 0,
+  "missing_deliveries": 0,
+  "persisted_messages": 1000,
+  "send_phase_seconds": 2.3116844720000245,
+  "delivery_phase_seconds": 2.359476373000007,
+  "throughput_committed_messages_per_second": 432.58498818172166,
+  "throughput_complete_delivery_messages_per_second": 423.82284961325064,
+  "ack_latency": {
+    "count": 1000,
+    "min_ms": 2.993797999920389,
+    "mean_ms": 136.8816663080023,
+    "p50_ms": 87.94096249999939,
+    "p95_ms": 388.8077818500163,
+    "p99_ms": 1045.019363210026,
+    "max_ms": 1966.2509700000328
+  },
+  "delivery_latency": {
+    "count": 5000,
+    "min_ms": 5.218648999971265,
+    "mean_ms": 197.77330852860038,
+    "p50_ms": 158.73282800004063,
+    "p95_ms": 450.8564411499776,
+    "p99_ms": 1062.870007710014,
+    "max_ms": 1982.9906429999937
+  },
+  "unexpected_socket_closures": 0,
+  "socket_errors": [],
+  "status_after": {
+    "service": "Nexo Chat",
+    "strategy": "round_robin_per_connection",
+    "auth": [
+      {
+        "instance_id": "auth-1",
+        "healthy": true,
+        "http_requests": 100,
+        "connection_failures": 0,
+        "websocket_connections_total": 0,
+        "websocket_connections_active": 0
+      },
+      {
+        "instance_id": "auth-2",
+        "healthy": true,
+        "http_requests": 100,
+        "connection_failures": 0,
+        "websocket_connections_total": 0,
+        "websocket_connections_active": 0
+      }
+    ],
+    "chat": [
+      {
+        "instance_id": "chat-1",
+        "healthy": true,
+        "http_requests": 120,
+        "connection_failures": 0,
+        "websocket_connections_total": 100,
+        "websocket_connections_active": 100
+      }
+    ],
+    "note": "Sondagens a cada 1 s. Conexões existentes permanecem na réplica escolhida."
+  },
+  "checks": {
+    "all_logins_succeeded": true,
+    "all_login_requests_launched_concurrently": true,
+    "all_sockets_concurrent_at_barrier": true,
+    "all_messages_acknowledged_once": true,
+    "all_expected_fanout_delivered": true,
+    "no_nonmember_delivery": true,
+    "delivery_payload_and_ids_correct": true,
+    "all_messages_persisted_once": true,
+    "persisted_payload_correct": true,
+    "history_in_order": true,
+    "no_socket_failure": true,
+    "no_request_error": true
+  },
+  "finished_at": "2026-11-27T18:37:30.493720+00:00",
+  "total_seconds": 5.637743643000022
+}

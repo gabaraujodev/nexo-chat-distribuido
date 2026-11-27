@@ -1,0 +1,72 @@
+{
+  "started_at": "2026-11-27T18:39:55.042Z",
+  "node": "v24.22.3",
+  "base_url": "http://127.0.0.1:8780",
+  "scope": "Integração do JavaScript real do frontend com serviços HTTP/WebSocket reais; DOM mínimo em VM Node, sem navegador, sem renderização e sem avaliação visual.",
+  "passed": true,
+  "checks": [
+    {
+      "name": "cadastro pelo manipulador real do frontend, com três sessões e WebSockets reais",
+      "passed": true,
+      "users": 3,
+      "live_websockets": 3
+    },
+    {
+      "name": "token em sessionStorage e /me autenticado para cada conta",
+      "passed": true
+    },
+    {
+      "name": "logout e login reais renovam a sessão do cliente",
+      "passed": true
+    },
+    {
+      "name": "criação privada pelo frontend e entrega WebSocket nos dois sentidos",
+      "passed": true,
+      "persisted_messages": 2
+    },
+    {
+      "name": "histórico privado negado para terceiro usuário",
+      "passed": true
+    },
+    {
+      "name": "grupo criado pelo manipulador do frontend e recebido pelos três membros",
+      "passed": true,
+      "members": 3
+    },
+    {
+      "name": "envio do app.js real e fan-out real para todos os membros do grupo",
+      "passed": true,
+      "messages": 3,
+      "received_copies": 9
+    },
+    {
+      "name": "consulta de histórico pelo cliente coincide com mensagens recebidas ao vivo",
+      "passed": true
+    },
+    {
+      "name": "reconexão real recupera 105 mensagens paginadas e confirma pendente uma vez",
+      "passed": true,
+      "offline_messages_recovered": 105,
+      "persisted_pending_copies": 1,
+      "total_group_messages": 109
+    },
+    {
+      "name": "nova sessão carrega 100 recentes e recupera mensagens anteriores pelo frontend",
+      "passed": true,
+      "initial_messages": 100,
+      "messages_after_previous_page": 109
+    },
+    {
+      "name": "WebSockets autenticam no primeiro frame e não incluem token na URL",
+      "passed": true,
+      "inspected_open_connections": 6
+    }
+  ],
+  "chat_instances_observed": [
+    "chat-2",
+    "chat-1"
+  ],
+  "http_requests": 142,
+  "websocket_connections_opened": 6,
+  "finished_at": "2026-11-27T18:39:57.258Z"
+}
